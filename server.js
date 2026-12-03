@@ -107,8 +107,8 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "http://localhost:3000",
   "http://localhost:3001",
   "http://localhost:5173",
-  "https://admin.holygift.xyz",
-  "https://holygift.xyz",
+  "https://adminscratchcard.halalgiftbd.com",
+  "https://scratchcard.halalgiftbd.com",
 ];
 
 const ALLOWED_ORIGINS = new Set(
