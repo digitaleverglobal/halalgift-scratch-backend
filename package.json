@@ -13,7 +13,8 @@
     "demo-products:seed": "node tools/seedDemoProducts.js seed",
     "demo-products:cleanup": "node tools/seedDemoProducts.js cleanup",
     "uploads:migrate-spaces": "node tools/migrateUploadsToSpaces.js",
-    "banner-categories:seed": "node tools/seedBannerCategories.js"
+    "banner-categories:seed": "node tools/seedBannerCategories.js",
+    "superadmin:create": "node tools/createSuperAdmin.js"
   },
   "keywords": [],
   "author": "",
