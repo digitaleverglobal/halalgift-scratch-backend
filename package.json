@@ -14,7 +14,7 @@
     "demo-products:cleanup": "node tools/seedDemoProducts.js cleanup",
     "uploads:migrate-spaces": "node tools/migrateUploadsToSpaces.js",
     "banner-categories:seed": "node tools/seedBannerCategories.js",
-    "super-admin:create": "node tools/createSuperAdmin.js"
+    "superadmin:create": "node tools/createSuperAdmin.js"
   },
   "keywords": [],
   "author": "",

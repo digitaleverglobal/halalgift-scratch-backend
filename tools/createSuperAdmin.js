@@ -1,59 +1,62 @@
 /**
- * Creates a superAdmin user, or promotes an existing user with the same email
- * to superAdmin (and resets its password). Safe to re-run.
+ * Creates a superAdmin user, or turns an existing account with the same email
+ * into one (restoring it if it was soft-deleted, activating it, and setting the
+ * given password). The password is hashed by the User model's hooks.
  *
  * Usage:
- *   node tools/createSuperAdmin.js --email admin@example.com --phone 01700000000 \
- *     [--password "Secret123"] [--first "Super"] [--last "Admin"]
- *
- * When --password is left out a random one is generated and printed once.
+ *   node tools/createSuperAdmin.js <email> <password> <phone> [firstName] [lastName]
+ * or with env vars:
+ *   SUPERADMIN_EMAIL=... SUPERADMIN_PASSWORD=... SUPERADMIN_PHONE=... node tools/createSuperAdmin.js
  */
 require("dotenv").config();
 
-const crypto = require("crypto");
 const db = require("../models");
 const { ENUM_USER_ROLE } = require("../app/enums/user");
 
-const args = process.argv.slice(2).reduce((acc, arg, i, all) => {
-  if (arg.startsWith("--")) acc[arg.slice(2)] = all[i + 1];
-  return acc;
-}, {});
-
-const generatePassword = () =>
-  crypto.randomBytes(9).toString("base64").replace(/[+/=]/g, "x");
+const [argEmail, argPassword, argPhone, argFirst, argLast] = process.argv.slice(2);
+const Email = String(argEmail || process.env.SUPERADMIN_EMAIL || "").trim().toLowerCase();
+const Password = String(argPassword || process.env.SUPERADMIN_PASSWORD || "");
+const Phone = String(argPhone || process.env.SUPERADMIN_PHONE || "").trim();
+const FirstName = argFirst || process.env.SUPERADMIN_FIRST_NAME || "Super";
+const LastName = argLast || process.env.SUPERADMIN_LAST_NAME || "Admin";
 
 async function main() {
-  const email = String(args.email || "").trim().toLowerCase();
-  const phone = String(args.phone || "").trim();
-  if (!email || !phone) {
-    throw new Error("--email and --phone are required");
+  if (!Email || !Password || !Phone) {
+    console.error(
+      "Usage: node tools/createSuperAdmin.js <email> <password> <phone> [firstName] [lastName]",
+    );
+    process.exit(1);
+  }
+  if (Password.length < 8) {
+    console.warn("WARNING: password is shorter than 8 characters; change it after login.");
   }
 
-  const password = args.password || generatePassword();
   await db.ready;
+  const User = db.user;
 
-  const existing = await db.user.findOne({ where: { Email: email }, paranoid: false });
+  const existing = await User.findOne({ where: { Email }, paranoid: false });
   if (existing) {
     if (existing.deletedAt) await existing.restore();
     existing.role = ENUM_USER_ROLE.SUPER_ADMIN;
     existing.status = "Active";
-    existing.Password = password; // hashed by the beforeUpdate hook
+    existing.Password = Password;
+    if (!existing.Phone) existing.Phone = Phone;
     await existing.save();
-    console.log(`UPDATED user #${existing.Id} (${email}) -> superAdmin`);
+    console.log(`UPDATED  ${Email} (Id ${existing.Id}) is now superAdmin`);
   } else {
-    const user = await db.user.create({
-      FirstName: args.first || "Super",
-      LastName: args.last || "Admin",
-      Email: email,
-      Phone: phone,
-      Password: password, // hashed by the beforeCreate hook
+    const user = await User.create({
+      FirstName,
+      LastName,
+      Email,
+      Password,
+      Phone,
       role: ENUM_USER_ROLE.SUPER_ADMIN,
       status: "Active",
     });
-    console.log(`CREATED superAdmin #${user.Id} (${email})`);
+    console.log(`CREATED  ${Email} (Id ${user.Id}) as superAdmin`);
   }
 
-  if (!args.password) console.log(`Password: ${password}`);
+  await db.sequelize.close();
   process.exit(0);
 }
 
